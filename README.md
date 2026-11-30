@@ -1,1 +1,1 @@
-# TP_MLOps
+# customer-churn-mlops
