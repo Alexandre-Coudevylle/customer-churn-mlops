@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.spyproject/
+.venv/
+
+# MLflow local
+mlflow.db
+mlartifacts/
+mlruns/
+
+# Dataset Kaggle (à télécharger, voir README)
+data/*.csv
