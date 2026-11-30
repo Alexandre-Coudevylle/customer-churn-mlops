@@ -11,3 +11,4 @@ mlruns/
 
 # Dataset Kaggle (à télécharger, voir README)
 data/*.csv
+figures/
