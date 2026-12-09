@@ -44,3 +44,23 @@ def objective(trial):
         trial.set_user_attr("metrics", metrics)
     mlflow.log_metric("trial_f1_score", metrics["f1_score"], step=trial.number)
     return metrics["f1_score"]
+
+
+if __name__ == "__main__":
+    setup_mlflow()
+    with mlflow.start_run(run_name=STUDY_NAME):
+        mlflow.set_tag("model_type", "RandomForest")
+        study = optuna.create_study(
+            study_name=STUDY_NAME, direction="maximize",
+            sampler=optuna.samplers.TPESampler(seed=RANDOM_STATE))
+        study.optimize(objective, n_trials=N_TRIALS)
+
+        # Résumé de l'étude dans le run parent
+        best = study.best_trial
+        mlflow.log_params(best.params)
+        mlflow.log_param("best_trial", best.number)
+        mlflow.log_metrics({f"best_{k}": v for k, v in best.user_attrs["metrics"].items()})
+
+    print(f"Meilleur trial : {best.number}")
+    print(f"Paramètres : {best.params}")
+    print(f"Métriques (validation) : {best.user_attrs['metrics']}")
