@@ -43,3 +43,6 @@ def objective(trial):
         trial.set_user_attr("metrics", metrics)
     mlflow.log_metric("trial_f1_score", metrics["f1_score"], step=trial.number)
     return metrics["f1_score"]
+        mlflow.sklearn.log_model(model, name="model",
+                                 serialization_format="cloudpickle")
+        log_plots(model, X_val, y_val)
