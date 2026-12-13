@@ -23,3 +23,34 @@ def best_trial_of(study_name):
         filter_string=f"tags.mlflow.parentRunId = '{parents.iloc[0].run_id}'",
         order_by=["metrics.f1_score DESC", "metrics.roc_auc DESC"], max_results=1)
     return children.iloc[0]
+
+
+if __name__ == "__main__":
+    setup_mlflow()
+    best = {name: best_trial_of(name) for name in STUDIES}
+    cols = ["accuracy", "precision", "recall", "f1_score", "roc_auc"]
+    table = pd.DataFrame({n: [r[f"metrics.{c}"] for c in cols] for n, r in best.items()},
+                         index=cols)
+    print("Comparaison sur la validation :\n", table.round(4))
+
+    # a. Meilleure configuration (F1 de validation)
+    winner = max(best, key=lambda n: best[n]["metrics.f1_score"])
+    run = best[winner]
+    print(f"\nGagnant : {winner}, {run['tags.mlflow.runName']}")
+    model = clone(mlflow.sklearn.load_model(f"runs:/{run.run_id}/model"))
+
+    # b. Réentraînement sur train + validation
+    X_train, X_val, X_test, y_train, y_val, y_test = get_splits()
+    model.fit(pd.concat([X_train, X_val]), pd.concat([y_train, y_val]))
+
+    with mlflow.start_run(run_name="final_model"):
+        # c. et d. Évaluation sur le test, jamais utilisé auparavant
+        metrics = compute_metrics(model, X_test, y_test)
+        params = model.named_steps["classifier"].get_params()
+        mlflow.log_params(params)
+        mlflow.set_tags({"source_study": winner, "source_run_id": run.run_id})
+        mlflow.log_metrics({f"test_{k}": v for k, v in metrics.items()})
+        log_plots(model, X_test, y_test)
+        info = mlflow.sklearn.log_model(model, name="model",
+                                        serialization_format="cloudpickle")
+    print("\nMétriques sur le test :", {k: round(v, 4) for k, v in metrics.items()})
