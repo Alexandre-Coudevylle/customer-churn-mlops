@@ -46,3 +46,22 @@ def objective(trial):
         mlflow.sklearn.log_model(model, name="model",
                                  serialization_format="cloudpickle")
         log_plots(model, X_val, y_val)
+if __name__ == "__main__":
+    setup_mlflow()
+    with mlflow.start_run(run_name=STUDY_NAME):
+        mlflow.set_tag("model_type", "LogisticRegression")
+        study = optuna.create_study(
+            study_name=STUDY_NAME, direction="maximize",
+            sampler=optuna.samplers.TPESampler(seed=RANDOM_STATE))
+        study.optimize(objective, n_trials=N_TRIALS)
+
+        # Résumé de l'étude dans le run parent
+        best = study.best_trial
+        mlflow.log_params({**best.params, "penalty": "l2", "max_iter": 1000})
+        mlflow.log_param("best_trial", best.number)
+        mlflow.log_metrics({f"best_{k}": v for k, v in best.user_attrs["metrics"].items()})
+
+    print(f"Meilleur trial : {best.number}")
+    print(f"Paramètres : {best.params}")
+    print(f"Métriques (validation) : {best.user_attrs['metrics']}")
+
