@@ -40,12 +40,14 @@ def objective(trial):
 
         mlflow.log_params(params)
         mlflow.log_metrics(metrics)
-        trial.set_user_attr("metrics", metrics)
-    mlflow.log_metric("trial_f1_score", metrics["f1_score"], step=trial.number)
-    return metrics["f1_score"]
         mlflow.sklearn.log_model(model, name="model",
                                  serialization_format="cloudpickle")
         log_plots(model, X_val, y_val)
+        trial.set_user_attr("metrics", metrics)
+    mlflow.log_metric("trial_f1_score", metrics["f1_score"], step=trial.number)
+    return metrics["f1_score"]
+
+
 if __name__ == "__main__":
     setup_mlflow()
     with mlflow.start_run(run_name=STUDY_NAME):
@@ -64,4 +66,3 @@ if __name__ == "__main__":
     print(f"Meilleur trial : {best.number}")
     print(f"Paramètres : {best.params}")
     print(f"Métriques (validation) : {best.user_attrs['metrics']}")
-
