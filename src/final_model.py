@@ -54,3 +54,7 @@ if __name__ == "__main__":
         info = mlflow.sklearn.log_model(model, name="model",
                                         serialization_format="cloudpickle")
     print("\nMétriques sur le test :", {k: round(v, 4) for k, v in metrics.items()})
+
+    # e. Enregistrement dans le registre MLflow
+    version = mlflow.register_model(model_uri=info.model_uri, name=MODEL_NAME)
+    print(f"Modèle enregistré : {MODEL_NAME}, version {version.version}")
